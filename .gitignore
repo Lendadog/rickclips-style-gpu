@@ -1,0 +1,8 @@
+_obra/
+_obra-gpu/
+*.exe
+*.o
+*.mp4
+*.wav
+*.rar
+*.zip

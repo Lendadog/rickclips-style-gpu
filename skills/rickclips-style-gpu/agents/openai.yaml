@@ -1,0 +1,4 @@
+interface:
+  display_name: "RickClips GPU"
+  short_description: "Shorts 3D com personagens 2D e GPU NVIDIA"
+  default_prompt: "Use $rickclips-style-gpu para criar um short animado com a minha RTX 5060."

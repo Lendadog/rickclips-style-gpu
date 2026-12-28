@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RickClips • CPU e GPU • {{id}}</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1119;color:#f3f6f9;font-family:"Segoe UI",Arial,sans-serif;margin:0}main{width:min(1050px,96%);margin:auto;padding:18px 0}
+header,footer,.dados,.linha{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{padding-bottom:14px;border-bottom:1px solid #334052}small{color:#a7b9ce;font-size:12px;letter-spacing:.075em}b,.tempo{font-variant-numeric:tabular-nums}h1{font-size:clamp(17px,2.6vw,26px);margin:3px 0;font-weight:600;letter-spacing:-.03em}
+button{background:#1b2634;color:#edeff4;border:1px solid #3b4959;border-radius:9px;cursor:pointer;padding:8px 13px;font-weight:600}button[aria-pressed=true],button:hover{color:#112527;background:#69ecd3;border-color:#69ecd3}
+#par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,2vw,24px);max-width:min(100%,max(580px,calc((100dvh - 241px)*1.125 + 24px)));margin:0 auto}figure{margin:0}figcaption{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 0;flex-wrap:wrap}
+.cpu{color:#ffe6b1}.gpu{color:#69ecd3}.tempo{font-size:clamp(17px,2.2vw,26px);font-weight:700}strong{display:block;font-size:15px}
+.viewport{overflow:hidden;position:relative;aspect-ratio:9/16;cursor:zoom-in;touch-action:manipulation;background:#141e2c;border-radius:8px;outline:1px solid #35404d}img{display:block;width:100%;height:100%;user-select:none;pointer-events:none;transform-origin:0 0}
+.zoom .viewport{cursor:grab;touch-action:none}.zoom .viewport:active{cursor:grabbing}.zoom img{max-width:none;width:1080px;height:1920px}
+.dados{justify-content:center;padding:12px 0 10px;font-size:15px;gap:8px 16px}.dados b{color:#69ecd3}footer{justify-content:center;text-align:center;border-top:1px solid #334052;padding:9px 0;color:#a7b9ce;font-size:13px;line-height:1.5}#help{font-size:12px;color:#b5c7da;margin:0;text-align:center}
+@media(max-width:720px){small{font-size:10px}figcaption{height:86px;align-content:center}strong{font-size:13px}.dados,footer{font-size:12px}main{padding:8px 0}}
+</style>
+<main><header><div><small>RICKCLIPS &nbsp; / &nbsp; QUADRO {{id}} &nbsp; / &nbsp; 1080 × 1920</small><h1>Mesmo quadro, dois modos de render</h1></div>
+<div><button id="fit" aria-pressed="true">Ajustar</button> <button id="zoom" aria-pressed="false">Zoom 1:1</button></div></header>
+<section id="par"><figure><figcaption><div><strong class="cpu">CPU</strong><small>{{cores}} threads</small></div><span class="tempo cpu">{{cpu}} s</span></figcaption>
+<div class="viewport"><img src="data:image/png;base64,{{srcCPU}}" alt="Quadro renderizado na CPU"></div></figure>
+<figure><figcaption><div><strong class="gpu">GPU + CPU</strong><small>{{gpuName}}</small></div><span class="tempo gpu">{{gpu}} s</span></figcaption>
+<div class="viewport"><img src="data:image/png;base64,{{srcGPU}}" alt="Quadro renderizado com a GPU"></div></figure></section>
+<div class="dados"><b>{{ganho}}× &nbsp;·&nbsp; {{variacao}}% {{direcao}} tempo</b><span>{{pares}}% dos pixels idênticos</span><span>Diferença máxima de {{pico}}/255 por canal</span></div>
+<p id="help">Clique em um detalhe para ampliar os dois lados.</p>
+<footer style="margin-top:10px">Mediana de {{vezes}} renderizações por modo, sem gravação do PNG. Cena preparada em {{prep}} s. Inicialização da GPU em {{init}} s.<br>{{base}} amostras de base e {{extra}} adicionais nas bordas. A placa processou {{raios}} raios na primeira rodada.</footer>
+</main>
+<script>
+const par=document.getElementById('par'),v=[...document.querySelectorAll('.viewport')],z=document.getElementById('zoom'),f=document.getElementById('fit'),help=document.getElementById('help');
+let x=.5,y=.42,active=false,start=null;
+function draw(){par.classList.toggle('zoom',active);z.setAttribute('aria-pressed',String(active));f.setAttribute('aria-pressed',String(!active));for(let b of v){let w=b.clientWidth,h=b.clientHeight;let dx=Math.max(0,Math.min(1080-w,x*1080-w/2)),dy=Math.max(0,Math.min(1920-h,y*1920-h/2));b.firstElementChild.style.transform=active?'translate('+(-Math.round(dx))+'px,'+(-Math.round(dy))+'px)':'none'}
+help.textContent=active?'Arraste a imagem para mover os dois quadros. Esc volta ao tamanho ajustado.':'Clique em um detalhe para ampliar os dois lados.'}
+z.onclick=()=>{active=true;draw()};f.onclick=()=>{active=false;draw()};window.onresize=draw;window.onkeydown=e=>{if(e.key==='Escape')f.click()};
+for(let b of v){
+b.onpointerdown=e=>{let r=b.getBoundingClientRect();if(!active){x=(e.clientX-r.left)/r.width;y=(e.clientY-r.top)/r.height;active=true;draw();return}start=[e.clientX,e.clientY,x,y];b.setPointerCapture(e.pointerId)};
+b.onpointermove=e=>{if(!start)return;x=Math.max(0,Math.min(1,start[2]+(start[0]-e.clientX)/1080));y=Math.max(0,Math.min(1,start[3]+(start[1]-e.clientY)/1920));draw()};
+b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>start=null}
+</script></html>
