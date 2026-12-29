@@ -4,9 +4,9 @@ $dir=Join-Path $PSScriptRoot 'cpp'
 $acao=$args[0]
 $opcoes=@($args | Select-Object -Skip 2)
 if(!$acao){
- Write-Output 'historia.bat verificar | nova PROJETO [--de simples|otis|emus] | voz PROJETO WAV | som PROJETO | medir PROJETO'
+ Write-Output 'historia.bat verificar | nova PROJETO [--de simples|otis|emus|niagara|niagara-v2] | voz PROJETO WAV | som PROJETO | medir PROJETO'
  Write-Output 'historia.bat quadro PROJETO A:54 | comparar PROJETO A:54 3 | prova PROJETO A:20,54 B:150'
- Write-Output 'historia.bat rascunho PROJETO | final PROJETO [--so B] [--saida MP4] [--cpu]'
+ Write-Output 'historia.bat rascunho PROJETO | previa720 PROJETO | final PROJETO [--so B] [--saida MP4] [--cpu]'
  exit 0
 }
 if($acao -ne 'verificar'){
@@ -16,7 +16,7 @@ if($acao -ne 'verificar'){
 if($acao -eq 'nova'){
  if(Test-Path -LiteralPath $pasta){throw 'A pasta ja existe.'}
  $modelo=if($opcoes[0] -eq '--de'){$opcoes[1]}else{'simples'}
- if($modelo -notin 'simples','otis','emus'){throw 'Modelo invalido.'}
+ if($modelo -notin 'simples','otis','emus','niagara','niagara-v2'){throw 'Modelo invalido.'}
  Copy-Item -Recurse -LiteralPath (Join-Path $PSScriptRoot "modelos/$modelo") -Destination $pasta
  Write-Output "Projeto criado em $pasta"
  exit 0
@@ -41,7 +41,7 @@ if($acao -eq 'verificar'){
  $fontes=@((Join-Path $dir 'teste.cpp'))
  $base='verificar'
 }else{
- if($acao -notin 'prova','cenario','som','voz','medir','rascunho','final','quadro','comparar','compilar'){throw 'Comando desconhecido.'}
+ if($acao -notin 'prova','cenario','som','voz','medir','rascunho','previa720','final','quadro','comparar','compilar'){throw 'Comando desconhecido.'}
  $fonte=Join-Path $pasta 'historia.cpp'
  if(!(Test-Path -LiteralPath $fonte)){throw "Falta $fonte"}
  $fontes=@($fonte)
@@ -64,8 +64,8 @@ if(!(Test-Path -LiteralPath $exe) -or (Get-Item -LiteralPath $exe).LastWriteTime
 if($acao -eq 'compilar'){exit 0}
 if($acao -eq 'verificar'){& $exe;exit $LASTEXITCODE}
 if($acao -eq 'comparar' -and $env:RICK_DEVICE -eq 'cpu'){throw 'O comparativo usa as duas versoes. Remova --cpu.'}
-if($acao -in 'final','rascunho' -and $opcoes -notcontains '--saida'){
- $sufixo=if($acao -eq 'final'){'-FullHD'}else{'-rascunho'}
+if($acao -in 'final','rascunho','previa720' -and $opcoes -notcontains '--saida'){
+ $sufixo=if($acao -eq 'final'){'-FullHD'}elseif($acao -eq 'previa720'){'-previa720'}else{'-rascunho'}
  $opcoes+=@('--saida',(Join-Path $pasta ((Split-Path -Leaf $pasta)+'-'+$env:RICK_DEVICE+$sufixo+'.mp4')))
 }
 & $exe $acao $pasta @opcoes

@@ -51,6 +51,27 @@ struct Cena {
     if (fino && (ramp.x || ramp.y || ramp.z)) { F3 g = covet(ramp); g = g - n * ponto(g, n); F3 k = uni(n - g); if (ponto(k, a.d) < -.02f) n = k; }
     if (m.nm > 0) { float f = limita((b.t - m.n0) / (m.n1 - m.n0), 0.f, 1.f) * m.nm; cor = cor * (1 - f); s.emi = s.emi * (1 - f) + m.nev * f; s.esp *= 1 - f; } s.cor = cor; s.n = n; return s;
   }
+  // Lóbulo especular das fontes de estúdio. A normal já traz o relevo.
+  // Integração separável do retângulo com borda filtrada pela rugosidade.
+  F3 reflete_faixas(const Sup& s, F3 vista) const {
+    if(s.rug>.88f || (s.met<.01f && s.esp<.1f)) return {};
+    float nv=limita(-ponto(s.n,vista),0.f,1.f);
+    F3 r=vista+s.n*(2*nv), soma{};
+    float r2=s.rug*s.rug, borrado=.007f+1.14f*r2;
+    auto janela=[&](float u,float h){
+      float ext=h+borrado;
+      float t=limita((ext-std::abs(u))/(2*min(h,borrado)),0.f,1.f);
+      return t*t*(3-2*t)*min(1.f,h/borrado);
+    };
+    for(auto& l:w.faixas){
+      float z=ponto(r,l.frente); if(z<.01f)continue;
+      float k=janela(ponto(r,l.horizontal)/z,l.x)*janela(ponto(r,l.vertical)/z,l.y);
+      soma+=l.cor*k;
+    }
+    F3 f0=mistura(F3(.08f,.08f,.08f)*s.esp,s.cor,s.met);
+    float g=1-nv, fresnel=g*g*g*g*g*(1-s.rug);
+    return soma*(f0+(F3(1,1,1)-f0)*fresnel)*(1-r2);
+  }
   /// luz direta (dividida por pi, sem a cor do objeto) e brilho do sol
   F3 direta(const Sup& s, const F3& v, Grao* d, F3* bri, bool com_sombra = true) const {
     F3 L; float nl = ponto(s.n, dsol); if (nl > 0 && ponto(s.ng, dsol) > -.05f && claro(w.csol) > 0) { F3 k = d ? cone(dsol, float(w.sol_ang), d->u(), d->u()) : dsol; if (!com_sombra || !sombra(s.p, s.ng, k, 1e30f)) { L += w.csol * (nl / float(PI)); if (bri) { F3 h = uni(dsol - v); float nh = max(0.f, ponto(s.n, h)), nv = max(.05f, -ponto(s.n, v)), a = max(.03f, s.rug * s.rug), a2 = a * a, D = a2 / (float(PI) * std::pow(nh * nh * (a2 - 1) + 1, 2.f)), vh = max(0.f, -ponto(v, h)), k5 = std::pow(1 - vh, 5.f), G = .5f / mistura(2 * nl * nv, nl + nv, double(a)); F3 f0 = mistura(F3(.08f, .08f, .08f) * s.esp, s.cor, s.met); *bri += (f0 + (F3(1, 1, 1) - f0) * k5 * (1 - s.rug)) * w.csol * min(8.f, D * G * nl); } } }
@@ -94,6 +115,7 @@ inline Placa fotografa(const Mundo& w, const Clipe& P, int q, double esc, Grau g
             F3 br=info.br,di=info.di;float t=info.t;bool reb=info.reb;F3 li=info.li;if(reb){ult=li;ni++;} float raio = min(.30f, .08f + .10f * float(S.no->tamanho)); if (reb) fr += S.fresta * (t < raio ? 1 - t / raio * .5f : 0.f);
             // reflexo: metal e superficie lisa devolvem o que esta em volta
             if(info.reflete){F3 rx_=info.rx; float mr = max(rx_.x, max(rx_.y, rx_.z)); if (mr > 3) rx_ = rx_ * (3 / mr); gl += rx_; float lg = claro(rx_); gm += lg; g2 += lg * lg; ng++; } else br += info.F*ult;
+            if(!C.w.faixas.empty()) br += C.reflete_faixas(S,r.d);
             float mb = max(br.x, max(br.y, br.z)); if (mb > 3) br = br * (3 / mb); F3 al = S.cor * (1 - S.met); d += di; float l = claro(di); dl += l; d2 += l * l; if (reb) { i += li; l = claro(li); il += l; i2 += l * l; } a += al; e += br + S.emi; ns++;
           }
         }
@@ -115,6 +137,7 @@ inline Placa fotografa(const Mundo& w, const Clipe& P, int q, double esc, Grau g
             F3 br, di = C.direta(S, r.d, &k, &br); float t = 1e9f; bool reb = (s < g.base && !(s & 1)) || !ni; F3 li; if (reb) { Raio ri{S.p + S.ng * 2e-3f, cosseno(S.n, k.faixa_(), k.u()), 60}; if (ponto(ri.d, S.ng) < .02f) ri.d = uni(ri.d + S.ng * (.05f - ponto(ri.d, S.ng))); li = C.chega(ri, k, t, 1); ult = li; ni++; } float raio = min(.30f, .08f + .10f * float(S.no->tamanho)); if (reb) fr += S.fresta * (t < raio ? 1 - t / raio * .5f : 0.f);
             // reflexo: metal e superficie lisa devolvem o que esta em volta
             float nv = max(.02f, -ponto(S.n, r.d)), k5 = std::pow(1 - nv, 5.f) * (1 - S.rug) * (1 - S.rug); F3 f0 = mistura(F3(.08f, .08f, .08f) * S.esp, S.cor, S.met), F = f0 + (F3(1, 1, 1) - f0) * k5; if (S.m->classe == TACO) F += F3(.03f, .03f, .03f) + F3(.25f, .25f, .25f) * std::pow(1 - nv, 4.f); F3 rf = r.d - S.n * (2 * ponto(S.n, r.d)); if (claro(F) > .05f && (s < g.base || S.met > .3f)) { float a2 = S.rug * S.rug; rf = cone(uni(rf), a2 * .9f, k.u(), k.u()); if (ponto(rf, S.ng) < .01f) rf = uni(rf + S.ng * (.02f - ponto(rf, S.ng))); float t3; Raio rr{S.p + S.ng * 2e-3f, rf}; F3 rx_ = F * C.chega(rr, k, t3, 0); float mr = max(rx_.x, max(rx_.y, rx_.z)); if (mr > 3) rx_ = rx_ * (3 / mr); gl += rx_; float lg = claro(rx_); gm += lg; g2 += lg * lg; ng++; } else br += F * (ni ? ult : C.ambiente(rf) * .5f);
+            if(!C.w.faixas.empty()) br += C.reflete_faixas(S,r.d);
             float mb = max(br.x, max(br.y, br.z)); if (mb > 3) br = br * (3 / mb); F3 al = S.cor * (1 - S.met); d += di; float l = claro(di); dl += l; d2 += l * l; if (reb) { i += li; l = claro(li); il += l; i2 += l * l; } a += al; e += br + S.emi; ns++;
           }
         }

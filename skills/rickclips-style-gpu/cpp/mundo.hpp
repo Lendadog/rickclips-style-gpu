@@ -67,6 +67,20 @@ struct OpCeu { string amb = "#5468F0"; double forca = .8, rot = 0, elev = 0, bri
 typedef vector<int> Face;
 struct Mundo {
   vector<std::unique_ptr<No>> nos; vector<Lampada> lampadas; Tex tceu; F3 amb{}, chao{}; double forca = 0, rot = 0, elev = 0, brilho = 1; V3 dsol; vector<OpCeu::Clarao> clarao; F3 csol{}; V3 sol_d{0, 0, -1}; double sol_ang = .01; Sorte sorte{82}; int q0 = 0, q1 = 0;
+  // Fontes retangulares distantes para reflexos de janelas e rebatedores.
+  // São opcionais e ficam fixas no mundo. As aberturas são ângulos totais.
+  struct FaixaReflexo { F3 frente, horizontal, vertical, cor; float x, y; };
+  vector<FaixaReflexo> faixas;
+  void faixa_reflexo(V3 direcao, double largura, double altura, const string& cor,
+                     double energia, V3 cima={0,0,1}) {
+    if(tam(direcao)<1e-7 || largura<=0 || altura<=0 || largura>=180 || altura>=180 || energia<0)
+      erro("Direcao, abertura ou intensidade invalida na faixa de reflexo");
+    V3 n=uni(direcao);
+    if(tam(cruz(n,cima))<1e-6) cima=std::abs(n.x)<.9?V3(1,0,0):V3(0,1,0);
+    V3 h=uni(cruz(n,cima));
+    faixas.push_back({F3(n),F3(h),F3(cruz(h,n)),lin(cor)*float(energia),
+                      float(std::tan(rad(largura*.5))),float(std::tan(rad(altura*.5)))});
+  }
   // ---- luz
   void ceu(const string& tex, OpCeu o = {}) { tceu = textura(tex); amb = lin(o.amb) * float(o.forca); chao = lin(o.chao) * float(o.forca); rot = o.rot; elev = o.elev; brilho = o.brilho; dsol = uni(o.sol); clarao = o.clarao; }
   void sol(V3 d, double f = 3.6, const string& cor = "#FFE9CC", double ang = .6) { sol_d = uni(d); csol = lin(cor) * float(f); sol_ang = rad(ang) / 2; }

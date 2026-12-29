@@ -73,8 +73,11 @@ struct Quadro {
   /// feixe de luz macio saindo de um ponto (ang e abre em radianos)
   void feixe(double x, double y, double ang, double abre, double comp, const string& cor, double f = .3) { Ret k = corte(x, y, comp, comp); if (!k) return; F3 c = rgb(cor); paralelo(k.y1 - k.y0, [&](int i) { float* p = a.em(k.x0, i + k.y0); for (int X = k.x0; X < k.x1; X++, p += 3) { double dx = X / e - x, dy = (i + k.y0) / e - y, r = std::hypot(dx, dy); if (r >= comp) continue; double t = (resto(std::atan2(dy, dx) - ang + PI, 2 * PI) - PI) / abre; float g = float(std::exp(-t * t * 1.6) * std::pow(1 - r / comp, 1.3) * f); clareia(p, g * c.x, g * c.y, g * c.z); } }, 16); }
   /// desenho de tela em vetor, em px de 1080 x 1920. Fica por cima de tudo e fora do desfoque da lente
-  void pinta(const function<void(Canvas&)>& fn, double alfa = 1) {
-    if (alfa <= 0) return; TelaEmprestada c(W, H); c->scale(e); fn(*c); if (c->sx1 <= c->sx0) return; if (top.vazia()) top = Img(W, H, 4); float A = float(alfa); paralelo(c->sy1 - c->sy0, [&](int i) { int y = i + c->sy0; const float* s = &c->px[(size_t(y) * W + c->sx0) * 4]; float* t = top.em(c->sx0, y); for (int x = c->sx0; x < c->sx1; x++, s += 4, t += 4) if (s[3] > 0) { float b = 1 - s[3] * A; for (int k = 0; k < 4; k++) t[k] = t[k] * b + s[k] * A; } }, 32);
+  void pinta(const function<void(Canvas&)>& fn, double alfa = 1) { pinta_plano(fn, 0, alfa); }
+  // Distância ao longo do eixo óptico em metros. A geometria mais próxima
+  // oculta a arte, inclusive em câmera inclinada. Zero preserva a sobreposição.
+  void pinta_plano(const function<void(Canvas&)>& fn, double profundidade, double alfa = 1) {
+    if (alfa <= 0) return; TelaEmprestada c(W, H); c->scale(e); fn(*c); if (c->sx1 <= c->sx0) return; if (top.vazia()) top = Img(W, H, 4); float A = float(alfa); paralelo(c->sy1 - c->sy0, [&](int i) { int y = i + c->sy0; const float* s = &c->px[(size_t(y) * W + c->sx0) * 4]; float* t = top.em(c->sx0, y); for (int x = c->sx0; x < c->sx1; x++, s += 4, t += 4) if (s[3] > 0) { if(profundidade>0 && !z.vazia() && *z.em(x,y)<profundidade) continue; float b = 1 - s[3] * A; for (int k = 0; k < 4; k++) t[k] = t[k] * b + s[k] * A; } }, 32);
   }
   struct Floco { double x, y, r, tom, alfa; int id = -1; };
   /// um floco: transparencia de borda irregular e macia, com tom que varia (luz de cima)

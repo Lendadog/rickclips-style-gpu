@@ -1,6 +1,8 @@
 ---
 name: rickclips-style-gpu
-description: Cria ou renderiza shorts animados RickClips em C++ com aceleração NVIDIA via OpenCL no Windows x64. Use por padrão nos próximos shorts RickClips em Windows com a RTX 5060, para render GPU ou para comparar CPU e GPU na mesma cena. Mantém personagens 2D em cenários 3D. Para a edição clássica somente CPU use rickclips-style-cpp.
+description: Cria e renderiza shorts animados com personagens 2D em cenários 3D, câmera dinâmica e materiais procedurais em C++ e OpenCL no Windows x64. Use por padrão para novos shorts, cenas RickClips, render com a RTX 5060 ou comparação de CPU e GPU. Para a edição clássica somente CPU use rickclips-style-cpp.
+metadata:
+  version: "2.0.0"
 ---
 
 # RickClips com GPU
@@ -10,6 +12,8 @@ Use `historia.bat` nesta pasta. No PowerShell, invoque com `& "$SkillDir/histori
 ## Desenho e roteiro
 
 Leia [PADRAO](referencias/PADRAO.md) e [PECAS](referencias/PECAS.md) antes de desenhar. Para histórias novas, siga [ROTEIRO](referencias/ROTEIRO.md). Crie personagens e composições originais. Mantenha os personagens desenhados em 2D no cenário 3D. Preserve traço, luz, legenda, fonte e movimentos de câmera salvo pedido do usuário. Guarde as fontes de datas, fatos e números no projeto. Identifique dramatizações.
+
+Em planos próximos, confira a referência a 100% e use os [materiais e ferragens de oficina](referencias/PECAS.md#oficina) quando couberem. Observe onde as peças se prendem, espessura, juntas, resposta à luz e detalhe de fundo. Modele no mundo 3D as peças que mudam de perspectiva. Confira a oclusão nos pontos de contato com as mãos. Evite desenhar por cima de ferragens existentes ou fixar o brilho na tela.
 
 ## Produção
 
@@ -30,6 +34,16 @@ Leia [PADRAO](referencias/PADRAO.md) e [PECAS](referencias/PECAS.md) antes de de
 Os kernels de cpp/luz.cl calculam interseções de câmera, sombra solar, reflexos, luz indireta e filtragem do ruído. A CPU prepara os raios, resolve materiais, máscaras transparentes, luzes locais, ilustrações e composição. O motor preserva o encoder libx264. O modo padrão exige uma GPU NVIDIA com OpenCL e prioriza o nome 5060. O programa informa a placa detectada. Não reporte uso de núcleos RT dedicados.
 
 O lançador compila em PASTA/_obra-gpu e separa o cache pelo dispositivo e amostragem. O padrão final usa quatro amostras de base e oito adicionais nas bordas. Não reduza esses valores para obter vantagem no comparativo. Se a memória da placa for insuficiente, reduza a concorrência com `$env:NUCLEOS='6'` e repita. Para diagnosticar problemas use `--cpu`. O modo CPU não inicializa o OpenCL.
+
+## Câmera, materiais e profundidade
+
+Antes de planejar o movimento de um novo short, consulte o [guia da cena animada](modelos/niagara-v2/GUIA.md). Identifique o que precisa ficar legível em cada instante. Use a curva Pico de movimento.hpp em mudanças rápidas de foco narrativo e confira o quadro de maior velocidade. Mantenha a paralaxe coerente entre objetos próximos, médios e distantes. Separe a vibração mecânica do movimento da câmera. Teste reflexos, desgaste e contato com o chão em close e no plano aberto. Adapte a intensidade, o ritmo e os materiais à história.
+
+Use `historia.bat previa720 PASTA` para avaliar texturas e movimentos a 720 × 1280 com a amostragem de 4 + 8 do final. O cache é separado do rascunho e do Full HD. Use `nova PASTA --de niagara-v2` para estudar o plano de 140 quadros ou adaptar o caminhão e a paisagem em movimento. Para histórias independentes, parta do modelo simples e reutilize as peças pertinentes, sem importar o texto nem a composição do exemplo.
+
+## Quadro de estudo original
+
+Para caminhões, rodas detalhadas, pintura automotiva ou quedas de água, consulte [o guia e as peças do modelo Niagara](modelos/niagara/GUIA.md). Use o comando **nova PROJETO --de niagara** para iniciar uma cópia do quadro de estudo A:0. Para outros projetos, copie apenas os componentes necessários. Reposicione motorista, inscrições e máscaras da paisagem de acordo com a câmera de cada cena.
 
 ## Créditos
 

@@ -2,6 +2,30 @@
 
 Antes de criar, procure aqui. Os três modelos (`modelos/simples`, `modelos/otis`, `modelos/emus`) mostram quase todas em uso: procure o nome com `grep`. O começo de cada arquivo em `cpp/` traz um exemplo.
 
+## Oficina
+
+Inclua `#include "oficina.hpp"` no arquivo da cena. As medidas são em metros. Os materiais usam ruído local com variações de cor, rugosidade e relevo. O filtro reduz detalhes finos à distância. Em peças com textura, prefira desenhar nas medidas finais para manter a escala dos veios. A madeira segue X.
+
+```cpp
+void plataforma(Mundo& m) {
+  using namespace oficina;
+  auto aco = metal("#9999A8", .26, .78); // cor, rugosidade, fração metálica
+  assoalho(m, {0,2,0}, 4, 2.4, 10, "#653632"); // centro da superfície
+  m.caixa({1,.1,.24}, {0,4,1.4}, madeira("#832E21", .51, 11));
+  fileira(m, {-.4,3.95,1.42}, .2, 5, .012, aco); // face voltada a -Y
+  registro(m, {0,3.62,1.2}, {0,3.95,1.33});
+  mangueira(m, {{0,3.62,1.067},{0,3.62,.46},{0,3.44,.34},{.42,3.44,.34}},
+             .043, borracha("#DF2219"));
+  engate(m, {.53,3.44,.34}, {1,0,0});
+  m.faixa_reflexo({-.8,-.7,.5}, 11, 58, "#FFEAD0", 1.6);
+}
+```
+
+- `mangueira` recebe 3n+1 pontos de curvas cúbicas. Alinhe as tangentes de cada junção, deixe folga para o raio da borracha e entre no engate pelo eixo. O UV longitudinal mede o comprimento ao longo do tubo. Em `engate(m, centro, eixoDeSaida, pai, escala, invertido)`, o último parâmetro gira a trava meia volta.
+- Use `parafuso(m, ponto, giro, raio, material)` para uma peça avulsa. O Z local sai do apoio. `fileira` permite passo positivo ou negativo em X. O assoalho inclui juntas e fixadores.
+- `m.faixa_reflexo(direcao, larguraGraus, alturaGraus, cor, energia)` adiciona o reflexo de um painel distante com bordas suavizadas pela rugosidade. A direção está em coordenadas do mundo. É um recurso de iluminação artística sem teste de oclusão do painel. O reflexo traçado da cena continua ativo. Use poucas faixas e confira a curvatura da peça de perto.
+- `Q.pinta_plano(fn, profundidade, alfa)` coloca desenho 2D atrás dos objetos 3D mais próximos que a profundidade indicada no eixo da câmera. Pinte pernas, tronco e mãos em chamadas na ordem desejada. A camada usa a profundidade do mundo sem alterar o mapa. Confira a continuidade a cada mudança de câmera.
+
 ## Personagens (`personagens.hpp`)
 
 ![elenco](elenco.jpg)
